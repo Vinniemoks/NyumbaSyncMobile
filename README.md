@@ -1,102 +1,52 @@
 # NyumbaSync Mobile
 
-React Native + Expo app for iOS and Android. Built for landlords, tenants, property managers, agents, vendors, and admins.
+The React Native and Expo client for NyumbaSync. A tenant can review a lease, check payments and request a repair. A landlord can manage units, track tenants and follow the same repair from the other side.
 
-## Quick start
+[Explore NyumbaSync](https://nyumbasync.co.ke/) · [Product case study](https://mokuavincent.co.ke/work/nyumbasync/) · [Backend and API setup](https://github.com/Vinniemoks/nyumbasync_backend)
 
-```bash
+## One repair, two views
+
+A tenant reports a leaking tap in unit D4. The property team assigns the job, then the tenant gets an update when the repair is closed. These illustrations from the product site show the two stages.
+
+<p align="center">
+  <img src="https://mokuavincent.co.ke/assets/img/nyumba-m1.webp" width="32%" alt="A tenant reports a leaking tap in unit D4">
+  <img src="https://mokuavincent.co.ke/assets/img/nyumba-m2.webp" width="32%" alt="The repair is closed and the tenant is notified">
+</p>
+
+Compare the [tenant maintenance screen](src/screens/Tenant/MaintenanceScreen.js) with the [landlord maintenance screen](src/screens/Landlord/MaintenanceScreen.js). For the rent workflow, follow [payments](src/screens/Tenant/PaymentsScreen.js) through the [receipt service](src/services/receiptService.js) to [receipt history](src/screens/Shared/ReceiptHistoryScreen.js).
+
+## Start a local build
+
+Use a Node.js version compatible with Expo SDK 54, npm and a native development environment. Android builds need the Android SDK and an emulator or connected device. Local iOS builds need macOS and Xcode.
+
+```sh
+git clone https://github.com/Vinniemoks/NyumbaSyncMobile.git
+cd NyumbaSyncMobile
 npm install
-npx expo start    # scan QR with Expo Go, or press 'a' / 'i' for emulator
-```
-
-## Scripts
-
-| Command | Purpose |
-|---------|---------|
-| `npm start` | Start Expo dev server |
-| `npm run android` | Run on Android emulator |
-| `npm run ios` | Run on iOS simulator (Mac only) |
-| `npm run web` | Run in browser |
-
-## Project structure
-
-```
-src/
-├── screens/
-│   ├── Tenant/          # Home, Payments, Maintenance, Lease, Profile, Documents, Messages, Notifications
-│   ├── Landlord/        # Home, Properties, Tenants, Finances, Analytics, Maintenance, Leases, Profile
-│   ├── PropertyManager/ # Home, Profile
-│   ├── Agent/           # Home, Clients, Profile
-│   ├── Admin/           # Home, Users, Profile
-│   ├── Vendor/          # Home, Jobs, Earnings, Profile
-│   ├── Shared/          # Documents, Messages, Chat, Notifications, ReceiptHistory
-│   ├── LoginScreen.js
-│   └── SignupScreen.js
-├── navigation/          # Role-based navigators (TenantNavigator, LandlordNavigator, etc.)
-├── context/             # AuthContext, NotificationContext
-├── services/            # API client, WebSocket, notifications, receipts
-├── components/          # Charts, Payment, PDF, NotificationBadge
-└── config/              # API URLs, colors, theme
-```
-
-## API configuration
-
-Create a `.env` file in the mobile app root (copy from `.env.example`):
-
-```bash
 cp .env.example .env
 ```
 
-Edit `.env` to set your backend URL:
+Start the [backend](https://github.com/Vinniemoks/nyumbasync_backend) on port 3001. Set the two public endpoints in `.env` **before launching the app**. The [configuration](src/config/apiConfig.js) can fall back to the hosted service when no override is set.
 
-```bash
-# For Android emulator
-EXPO_PUBLIC_API_URL=http://10.0.2.2:3001/api
-EXPO_PUBLIC_SOCKET_URL=ws://10.0.2.2:3001
+| Device | `EXPO_PUBLIC_API_URL` | `EXPO_PUBLIC_SOCKET_URL` |
+| --- | --- | --- |
+| Android Studio emulator | `http://10.0.2.2:3001/api` | `ws://10.0.2.2:3001` |
+| iOS Simulator | `http://localhost:3001/api` | `ws://localhost:3001` |
 
-# For iOS simulator
-EXPO_PUBLIC_API_URL=http://localhost:3001/api
-EXPO_PUBLIC_SOCKET_URL=ws://localhost:3001
+On a physical phone, use the development computer’s reachable LAN address in both values. Keep credentials out of `EXPO_PUBLIC_` variables.
 
-# For production (update before building)
-EXPO_PUBLIC_API_URL=https://api.nyumbasync.com/api
-EXPO_PUBLIC_SOCKET_URL=wss://api.nyumbasync.com
-```
+Run `npm run android` or `npm run ios` to build and launch the native client. Use `npm start` for the Expo development server with an installed development build. Use `npm run web` for a browser preview.
 
-> **Note:** Expo SDK 49+ requires `EXPO_PUBLIC_` prefix for environment variables to be available in JavaScript at runtime.
+## How the client works
 
-If you don't create a `.env` file, the app falls back to `http://10.0.2.2:3001/api` (Android emulator).
+- [Navigation](src/navigation/) separates tenant, landlord, property manager, agent, vendor and admin screens.
+- [AuthContext](src/context/AuthContext.js) restores the session through the [secure storage helper](src/utils/secureStorage.js). The [Axios client](src/services/api.js) attaches the token and handles refresh.
+- [WebSocket service](src/services/websocket.js) and [notifications](src/services/notifications.js) handle updates. See the [theme guide](docs/THEME_GUIDE.md) for the interface.
 
-## Auth & cross-platform sync
+## Verify a change
 
-- JWT tokens stored in `AsyncStorage` with keys `nyumbasync_auth_token` and `nyumbasync_refresh_token`
-- Same keys as web/desktop so sessions are shared across platforms
-- Axios request interceptor automatically attaches the Bearer token to every request
-- 401 response triggers silent token refresh, then retries the original request
+With test accounts in a development database, create a maintenance request as a tenant. Confirm the matching property appears in the landlord view, update the request and check the tenant’s status after reopening the app. Record the device, OS and build profile with the result.
 
-## Tech stack
+## Build profiles
 
-React Native 0.81 · Expo SDK 54 · React Navigation · Axios · Socket.io-client · React Native Chart Kit · Expo Notifications · AsyncStorage
-
-## Build & deploy
-
-```bash
-# Internal testing (APK / TestFlight)
-eas build --platform android --profile preview
-eas build --platform ios --profile preview
-
-# Production (App Store / Play Store)
-eas build --platform android --profile production
-eas build --platform ios --profile production
-
-# Submit to stores
-eas submit --platform android
-eas submit --platform ios
-```
-
-## More docs
-
-- [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) — system design & cross-platform sync
-- [docs/API.md](../docs/API.md) — backend API endpoints
-- [docs/DEPLOYMENT.md](../docs/DEPLOYMENT.md) — mobile store submission guide
-- [docs/SECURITY.md](../docs/SECURITY.md) — auth, MFA, data protection
+[EAS configuration](eas.json) defines `development`, `preview` and `production`. For an internal build, use `eas build --platform android --profile preview` or `eas build --platform ios --profile preview` with an authorised Expo account. Check the target API and signing configuration before a release. Store submission is a separate step.
